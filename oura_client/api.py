@@ -1,18 +1,21 @@
 """Oura Ring v2 API client"""
 
+from __future__ import annotations
+
 import os
 import requests
-from typing import List, Optional
+from typing import Callable, List, Optional
 from datetime import date
 from .models import Sleep, Readiness, Activity, DailyStress
+from .oauth import OuraOAuthConnection
 
 
 class OuraClient:
     """Client for Oura Ring v2 API
     
     Usage:
-        client = OuraClient()  # Uses OURA_API_TOKEN env var
-        client = OuraClient(api_token="your_token")  # Explicit token
+        client = OuraClient.from_oauth()  # Uses saved OAuth connection
+        client = OuraClient(api_token="your_token")  # Explicit bearer token
         
         sleep = client.get_sleep(start_date="2026-04-01", end_date="2026-04-14")
         readiness = client.get_readiness(start_date="2026-04-01", end_date="2026-04-14")
@@ -20,23 +23,37 @@ class OuraClient:
     
     BASE_URL = "https://api.ouraring.com/v2/usercollection"
     
-    def __init__(self, api_token: Optional[str] = None):
+    def __init__(
+        self,
+        api_token: Optional[str] = None,
+        access_token_provider: Optional[Callable[[], str]] = None,
+    ):
         """Initialize Oura client
         
         Args:
-            api_token: Oura personal access token. If None, uses OURA_API_TOKEN env var.
+            api_token: Explicit bearer token. Environment fallback is
+                ``OURA_API_TOKEN`` for legacy deployments.
+            access_token_provider: Callable that returns a current bearer token.
+                Use this for OAuth refresh-token based connections.
         """
         self.api_token = api_token or os.getenv("OURA_API_TOKEN")
-        if not self.api_token:
+        self.access_token_provider = access_token_provider
+        if not self.api_token and not self.access_token_provider:
             raise ValueError(
-                "Oura API token required. Set OURA_API_TOKEN env var or pass api_token parameter."
+                "Oura bearer token required. Use OuraClient.from_oauth(), "
+                "set OURA_API_TOKEN for legacy deployments, or pass api_token."
             )
         
         self.session = requests.Session()
         self.session.headers.update({
-            "Authorization": f"Bearer {self.api_token}",
             "Content-Type": "application/json"
         })
+
+    @classmethod
+    def from_oauth(cls, connection: Optional[OuraOAuthConnection] = None) -> "OuraClient":
+        """Create a client backed by a saved OAuth connection."""
+        connection = connection or OuraOAuthConnection()
+        return cls(access_token_provider=connection.access_token)
     
     def _get(self, endpoint: str, params: dict) -> dict:
         """Make GET request to Oura API
@@ -49,6 +66,8 @@ class OuraClient:
             JSON response as dict
         """
         url = f"{self.BASE_URL}/{endpoint}"
+        token = self.access_token_provider() if self.access_token_provider else self.api_token
+        self.session.headers.update({"Authorization": f"Bearer {token}"})
         response = self.session.get(url, params=params)
         response.raise_for_status()
         return response.json()

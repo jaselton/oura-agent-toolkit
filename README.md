@@ -5,13 +5,14 @@
 A Python library and OpenClaw tool for integrating Oura Ring v2 API into AI agents. Designed for personal health coaching, training optimization, and recovery management.
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
 ---
 
 ## Features
 
 - **Clean Oura API wrapper** — Simple Python client for Oura Ring v2 API
+- **OAuth connection tool** — Durable access/refresh-token flow for Oura's current API auth
 - **OpenClaw tool integration** — Drop-in tool for OpenClaw agents
 - **Example health agents** — Sleep coach, HRV readiness, training recommendations
 - **Full documentation** — Setup guide, API reference, examples
@@ -26,16 +27,31 @@ A Python library and OpenClaw tool for integrating Oura Ring v2 API into AI agen
 pip install -r requirements.txt
 ```
 
-### 2. Get Your Oura API Token
+### 2. Create an Oura OAuth Application
 
-1. Go to [Oura Cloud](https://cloud.ouraring.com/personal-access-tokens)
-2. Create a Personal Access Token
-3. Copy the token
+1. Go to [Oura Cloud Applications](https://cloud.ouraring.com/oauth/applications)
+2. Create an API application
+3. Copy the client ID and client secret
+4. Configure exactly one redirect URI, or pass the redirect URI explicitly in the commands below
 
-### 3. Set Environment Variable
+Personal access tokens were deprecated by Oura in December 2025. Use OAuth for new integrations.
+
+### 3. Connect Your Oura Account
 
 ```bash
-export OURA_API_TOKEN="your_token_here"
+oura-connect configure-client \
+  --client-id "$OURA_CLIENT_ID" \
+  --client-secret "$OURA_CLIENT_SECRET" \
+  --redirect-uri "http://localhost:8787/callback"
+
+oura-connect auth-url --scope daily
+```
+
+Open the printed URL, approve access, then exchange the returned `code=` value:
+
+```bash
+oura-connect exchange-code --code "CODE_FROM_REDIRECT_URL"
+oura-connect status
 ```
 
 ### 4. Run Example
@@ -43,7 +59,7 @@ export OURA_API_TOKEN="your_token_here"
 ```python
 from oura_client import OuraClient
 
-client = OuraClient()
+client = OuraClient.from_oauth()
 sleep = client.get_sleep(start_date="2026-04-01", end_date="2026-04-14")
 print(f"Average sleep: {sum(s.total_sleep_duration for s in sleep) / len(sleep) / 3600:.1f} hours")
 ```
@@ -123,7 +139,7 @@ Recommendation: Zone 2 cardio only today. Your body is still recovering from yes
 ```python
 from oura_client import OuraClient
 
-client = OuraClient(api_token="optional_token")  # Uses env var if not provided
+client = OuraClient.from_oauth()  # Uses saved OAuth connection
 
 # Get sleep data
 sleep = client.get_sleep(start_date="2026-04-01", end_date="2026-04-14")
@@ -172,7 +188,7 @@ activity.met_min_high       # minutes
 from oura_client import OuraClient
 from datetime import date, timedelta
 
-client = OuraClient()
+client = OuraClient.from_oauth()
 today = date.today()
 readiness = client.get_readiness(start_date=today, end_date=today)[0]
 
@@ -193,7 +209,7 @@ else:
 from oura_client import OuraClient
 from datetime import date, timedelta
 
-client = OuraClient()
+client = OuraClient.from_oauth()
 end = date.today()
 start = end - timedelta(days=7)
 
@@ -215,7 +231,7 @@ if avg_efficiency < 85:
 from oura_client import OuraClient
 from datetime import date
 
-client = OuraClient()
+client = OuraClient.from_oauth()
 today = date.today()
 
 readiness = client.get_readiness(start_date=today, end_date=today)[0]

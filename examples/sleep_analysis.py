@@ -7,7 +7,7 @@ Usage:
     python sleep_analysis.py --days 14
     
 Requirements:
-    - OURA_API_TOKEN environment variable set
+    - Saved OAuth connection from `oura-connect`
     - Active Oura subscription with recent data
 """
 
@@ -29,7 +29,7 @@ def analyze_sleep_quality(days: int = 7) -> dict:
     Returns:
         dict with sleep metrics and recommendations
     """
-    client = OuraClient()
+    client = OuraClient.from_oauth()
     end = date.today()
     start = end - timedelta(days=days)
     

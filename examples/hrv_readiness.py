@@ -6,7 +6,7 @@ Usage:
     python hrv_readiness.py
     
 Requirements:
-    - OURA_API_TOKEN environment variable set
+    - Saved OAuth connection from `oura-connect`
     - Active Oura subscription with recent data
 """
 
@@ -33,7 +33,7 @@ def should_train_hard() -> dict:
             - readiness: int (overall readiness score 0-100)
             - recommendation: str (training recommendation)
     """
-    client = OuraClient()
+    client = OuraClient.from_oauth()
     today = date.today()
     
     try:

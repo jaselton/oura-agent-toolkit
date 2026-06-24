@@ -10,7 +10,7 @@ Usage:
     python training_recommendations.py
     
 Requirements:
-    - OURA_API_TOKEN environment variable set
+    - Saved OAuth connection from `oura-connect`
     - Active Oura subscription with recent data
 """
 
@@ -40,7 +40,7 @@ def get_training_recommendation() -> dict:
             - readiness: int
             - sleep_efficiency: int
     """
-    client = OuraClient()
+    client = OuraClient.from_oauth()
     today = date.today()
     yesterday = today - timedelta(days=1)
     

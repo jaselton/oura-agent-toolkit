@@ -1,7 +1,7 @@
 """Quick test to verify Oura API connection
 
 Usage:
-    export OURA_API_TOKEN="your_token_here"
+    oura-connect status
     python test_connection.py
 """
 
@@ -15,8 +15,8 @@ def test_connection():
     print("="*50)
     
     try:
-        client = OuraClient()
-        print("✅ API token loaded")
+        client = OuraClient.from_oauth()
+        print("✅ OAuth connection loaded")
         
         # Test readiness endpoint
         today = date.today()
@@ -45,8 +45,10 @@ def test_connection():
         
     except ValueError as e:
         print(f"\n❌ Error: {str(e)}")
-        print("\nMake sure OURA_API_TOKEN environment variable is set.")
-        print("Get your token at: https://cloud.ouraring.com/personal-access-tokens\n")
+        print("\nRun OAuth setup first:")
+        print("  oura-connect configure-client --client-id ... --client-secret ...")
+        print("  oura-connect auth-url --scope daily")
+        print("  oura-connect exchange-code --code CODE_FROM_REDIRECT_URL\n")
         return False
     
     except Exception as e:

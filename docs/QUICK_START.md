@@ -4,20 +4,22 @@ Get up and running with Oura Agent Toolkit in 5 minutes.
 
 ## Prerequisites
 
-- Python 3.8 or higher
+- Python 3.10 or higher
 - Oura Ring (Gen 2 or Gen 3)
 - Active Oura subscription ($5.99/month)
-- Personal Access Token from Oura Cloud
+- Oura OAuth application from Oura Cloud
 
 ---
 
-## Step 1: Get Your Oura API Token
+## Step 1: Create an Oura OAuth Application
 
-1. Go to [Oura Cloud](https://cloud.ouraring.com/personal-access-tokens)
+1. Go to [Oura Cloud Applications](https://cloud.ouraring.com/oauth/applications)
 2. Sign in with your Oura account
-3. Click "Create Personal Access Token"
-4. Give it a name (e.g., "My Health Agent")
-5. Copy the token (you'll only see this once)
+3. Create an API application
+4. Copy the client ID and client secret
+5. Configure one redirect URI, such as `http://localhost:8787/callback`
+
+Personal access tokens were deprecated by Oura in December 2025. Use OAuth for new integrations.
 
 ---
 
@@ -31,23 +33,36 @@ pip install -r requirements.txt
 
 ---
 
-## Step 3: Set Your API Token
+## Step 3: Connect Your Oura Account
 
-### Option A: Environment Variable (Recommended)
 ```bash
-export OURA_API_TOKEN="your_token_here"
+export OURA_CLIENT_ID="your_client_id"
+export OURA_CLIENT_SECRET="your_client_secret"
+
+oura-connect configure-client \
+  --client-id "$OURA_CLIENT_ID" \
+  --client-secret "$OURA_CLIENT_SECRET" \
+  --redirect-uri "http://localhost:8787/callback"
+
+oura-connect auth-url --scope daily
 ```
 
-To make it permanent, add to your `~/.bashrc` or `~/.zshrc`:
+Open the printed URL, approve access, then copy the `code=` value from the redirected URL:
+
 ```bash
-echo 'export OURA_API_TOKEN="your_token_here"' >> ~/.zshrc
-source ~/.zshrc
+oura-connect exchange-code --code "CODE_FROM_REDIRECT_URL"
+oura-connect status
 ```
 
-### Option B: Pass Directly in Code
+If your developer app has exactly one redirect URI configured, you can omit `--redirect-uri`.
+
+### Legacy Bearer Token Support
+
+If you already have a bearer token from an older deployment, you can still pass it directly:
+
 ```python
 from oura_client import OuraClient
-client = OuraClient(api_token="your_token_here")
+client = OuraClient(api_token="your_bearer_token")
 ```
 
 ---
@@ -63,7 +78,7 @@ You should see:
 ==================================================
 OURA API CONNECTION TEST
 ==================================================
-✅ API token loaded
+✅ OAuth connection loaded
 
 Fetching data for 2026-04-13...
 ✅ Readiness: 83/100
@@ -103,7 +118,7 @@ from oura_client import OuraClient
 from datetime import date, timedelta
 
 # Initialize client
-client = OuraClient()
+client = OuraClient.from_oauth()
 
 # Get last 7 days of sleep
 end = date.today()
@@ -138,10 +153,11 @@ cd oura-agent-toolkit
 pip install -r requirements.txt
 ```
 
-### "API token required"
-Set the `OURA_API_TOKEN` environment variable:
+### "No saved Oura user token"
+Run the OAuth setup:
 ```bash
-export OURA_API_TOKEN="your_token_here"
+oura-connect auth-url --scope daily
+oura-connect exchange-code --code "CODE_FROM_REDIRECT_URL"
 ```
 
 ### "No data available"
