@@ -40,3 +40,7 @@ Thumbs.db
 .env
 *.key
 *.pem
+.secrets/
+token.json
+client.json
+*token*.json

@@ -55,6 +55,10 @@ oura-connect status
 ```
 
 If your developer app has exactly one redirect URI configured, you can omit `--redirect-uri`.
+If code exchange fails with `invalid_request`, first verify that the
+authorization request and exchange use the exact same redirect URI. A trailing
+slash changes the URI. If every redirect form fails, re-check that the saved
+client secret belongs to the same Oura application as the client ID.
 
 ### Legacy Bearer Token Support
 
@@ -64,6 +68,10 @@ If you already have a bearer token from an older deployment, you can still pass 
 from oura_client import OuraClient
 client = OuraClient(api_token="your_bearer_token")
 ```
+
+For short-term debugging, Oura's browser token flow can also return a temporary
+bearer token using `response_type=token`. This does not return a refresh token
+and should not be treated as durable agent auth.
 
 ---
 
@@ -159,6 +167,11 @@ Run the OAuth setup:
 oura-connect auth-url --scope daily
 oura-connect exchange-code --code "CODE_FROM_REDIRECT_URL"
 ```
+
+### "invalid_request" during code exchange
+Use a fresh code and match the redirect URI exactly between `auth-url` and
+`exchange-code`. If that still fails, the Oura app secret is likely stale or
+mismatched; recreate the secret or create a new Oura app.
 
 ### "No data available"
 Make sure:

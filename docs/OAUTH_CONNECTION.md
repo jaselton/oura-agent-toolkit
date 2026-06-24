@@ -75,3 +75,48 @@ omitting `redirect_uri` in the authorization request.
 For local/manual use, `http://localhost:8787/callback` works as a callback
 target even when no local server is running: the browser may show a connection
 error, but the address bar still contains the `code=` value after approval.
+
+## Troubleshooting Code Exchange
+
+If `exchange-code` returns `invalid_request`, check these in order:
+
+1. Use a fresh `code=` value. Authorization codes are short-lived and one-time
+   use.
+2. Pass the same `redirect_uri` to `exchange-code` that was used in
+   `auth-url`. A trailing slash matters: `https://example.com` and
+   `https://example.com/` are different redirect URIs.
+3. If `auth-url` omitted `redirect_uri`, omit it from `exchange-code` too.
+4. Verify the saved `client_secret` belongs to the same Oura application as the
+   saved `client_id`. A valid `client_id` can still produce authorization codes
+   while a mismatched or stale `client_secret` prevents token exchange.
+5. If both body parameters and HTTP Basic auth fail against
+   `https://api.ouraring.com/oauth/token`, recreate the Oura application secret
+   or create a new Oura application.
+
+The redirected URL may include an issuer parameter such as
+`iss=https%3A%2F%2Fmoi.ouraring.com%2Foauth%2Fv2%2Fext%2Foauth-anonymous`.
+That does not change the documented server-side token endpoint for API access:
+use `https://api.ouraring.com/oauth/token`.
+
+## Temporary Browser Token Fallback
+
+For manual recovery or debugging, Oura's client-side flow can provide a
+temporary bearer token without using the client secret:
+
+```text
+https://cloud.ouraring.com/oauth/authorize?response_type=token&client_id=CLIENT_ID&scope=daily&state=debug&redirect_uri=REDIRECT_URI
+```
+
+After approval, the browser redirects to a URL fragment containing
+`#access_token=...`. That bearer token can be passed directly to
+`OuraClient(api_token="...")` or used as an `Authorization: Bearer ...` header.
+
+This fallback is not durable:
+
+- It does not return a refresh token.
+- It expires, currently after about 30 days.
+- It should be stored only in a private secret store and removed from chat logs,
+  shell history, and screenshots.
+
+Use the server-side `code` flow with a working client secret for long-lived
+agent integrations.
